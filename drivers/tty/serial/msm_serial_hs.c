@@ -1875,7 +1875,13 @@ static void msm_hs_sps_tx_callback(struct sps_event_notify *notify)
 		&addr, notify->data.transfer.iovec.size,
 		notify->data.transfer.iovec.flags);
 
-	del_timer_sync(&msm_uport->tx.tx_timeout_timer);
+	/*
+	 * This runs in BAM IRQ context and tx_timeout_timer is not
+	 * TIMER_IRQSAFE, so del_timer_sync() is not allowed here.
+	 * tx_timeout_handler() only dumps registers, hence racing
+	 * with it is harmless.
+	 */
+	del_timer(&msm_uport->tx.tx_timeout_timer);
 	MSM_HS_DBG("%s(): Queue kthread work\n", __func__);
 	kthread_queue_work(&msm_uport->tx.kworker, &msm_uport->tx.kwork);
 }
